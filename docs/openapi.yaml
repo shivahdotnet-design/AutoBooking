@@ -1,0 +1,172 @@
+openapi: 3.1.0
+info:
+  title: AutoBooking API
+  version: 1.0.0
+  description: Ride booking contract for AutoBooking (.NET API + React Vite client).
+
+servers:
+  - url: http://localhost:5000
+    description: Local API
+
+components:
+  parameters:
+    TenantIdHeader:
+      name: X-Tenant-Id
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Tenant identifier for multi-tenant isolation.
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+      description: Client-supplied key to prevent duplicate ride bookings on retry.
+
+  schemas:
+    LocationPoint:
+      type: object
+      required: [latitude, longitude]
+      properties:
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+        address:
+          type: string
+          maxLength: 300
+
+    BookRideRequest:
+      type: object
+      required: [riderId, pickup, dropoff, vehicleTier]
+      properties:
+        riderId:
+          type: string
+          format: uuid
+        pickup:
+          $ref: "#/components/schemas/LocationPoint"
+        dropoff:
+          $ref: "#/components/schemas/LocationPoint"
+        vehicleTier:
+          type: string
+          enum: [STANDARD, XL, PREMIUM]
+        scheduledAtUtc:
+          type: string
+          format: date-time
+          nullable: true
+
+    BookingResponse:
+      type: object
+      required: [bookingId, status, vehicleTier, estimatedFare, currency, createdAtUtc]
+      properties:
+        bookingId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [PENDING, CONFIRMED, ASSIGNED, COMPLETED, CANCELLED]
+        vehicleTier:
+          type: string
+          enum: [STANDARD, XL, PREMIUM]
+        estimatedFare:
+          type: number
+          format: decimal
+        currency:
+          type: string
+          pattern: "^[A-Z]{3}$"
+          example: USD
+        createdAtUtc:
+          type: string
+          format: date-time
+
+    ProblemDetails:
+      type: object
+      required: [title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        traceId:
+          type: string
+
+paths:
+  /api/rides/book:
+    post:
+      operationId: BookRide
+      summary: Create a ride booking
+      parameters:
+        - $ref: "#/components/parameters/TenantIdHeader"
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookRideRequest"
+      responses:
+        "201":
+          description: Booking created
+          headers:
+            Location:
+              schema:
+                type: string
+              description: URL of the created booking resource (/api/rides/{bookingId})
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingResponse"
+        "400":
+          description: Validation error
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "409":
+          description: Idempotency conflict or duplicate active booking
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+
+  /api/rides/{bookingId}:
+    get:
+      operationId: GetBookingById
+      summary: Fetch a ride booking by ID
+      parameters:
+        - $ref: "#/components/parameters/TenantIdHeader"
+        - name: bookingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Booking details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingResponse"
+        "404":
+          description: Booking not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"

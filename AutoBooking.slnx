@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AutoBooking.Api/AutoBooking.Api.csproj" />
+    <Project Path="src/AutoBooking.Application/AutoBooking.Application.csproj" />
+    <Project Path="src/AutoBooking.Domain/AutoBooking.Domain.csproj" />
+    <Project Path="src/AutoBooking.Infrastructure/AutoBooking.Infrastructure.csproj" />
+    <Project Path="src/AutoBooking.Worker/AutoBooking.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AutoBooking.IntegrationTests/AutoBooking.IntegrationTests.csproj" />
+    <Project Path="tests/AutoBooking.UnitTests/AutoBooking.UnitTests.csproj" />
+  </Folder>
+</Solution>
